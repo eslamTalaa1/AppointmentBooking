@@ -1,0 +1,109 @@
+﻿
+<link href="~/Content/appointment.css" rel="stylesheet" />
+
+
+<div class="page-container">
+    <div class="card">
+        <h2>Create Appointment</h2>
+
+        <div class="form-group">
+            <label>Customer</label>
+            <select id="customerId"></select>
+        </div>
+
+        <div class="form-group">
+            <label>Service</label>
+            <select id="serviceId"></select>
+        </div>
+
+        <div class="info-box">
+            <span><strong>Duration:</strong> <span id="duration">-</span> minutes</span>
+            <span><strong>Price:</strong> <span id="price">-</span></span>
+        </div>
+
+        <div class="form-group">
+            <label>Date & Time</label>
+            <input type="datetime-local" id="appointmentDateTime" />
+        </div>
+
+        <div class="form-group">
+            <label>Notes</label>
+            <textarea id="notes" rows="3"></textarea>
+        </div>
+
+        <button type="button" id="btnSave">Save Appointment</button>
+
+        <div id="message"></div>
+    </div>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+
+
+<script>
+
+    $(document).ready(function () {
+        loadCustomers();
+        loadServices();
+
+        function loadCustomers() {
+            $.getJSON('/Customers/Index', function (data) {
+                $('#customerId').empty();
+                $('#customerId').append('<option value="">Select</option>');
+
+                $.each(data, function (i, item) {
+                    $('#customerId').append(
+                        `<option value="${item.CustomerId}">
+                    ${item.FullName}
+                 </option>`
+                    );
+                });
+            });
+        }
+
+
+        function loadServices() {
+            $.getJSON('/Services/Index', function (data) {
+                $('#serviceId').append('<option value="">Select</option>');
+                $.each(data, function (i, item) {
+                    $('#serviceId').append(
+                        `<option data-duration="${item.DurationMinutes}"
+                         data-price="${item.Price}"
+                         value="${item.ServiceId}">
+                    ${item.Title}
+                 </option>`
+                    );
+                });
+            });
+        }
+
+
+        $('#serviceId').change(function () {
+            var selected = $(this).find(':selected');
+            $('#duration').text(selected.data('duration'));
+            $('#price').text(selected.data('price'));
+        });
+
+        $('#btnSave').click(function () {
+
+            $.ajax({
+                url: '/Appointment/Create',
+                type: 'POST',
+                data: {
+                    customerId: $('#customerId').val(),
+                    serviceId: $('#serviceId').val(),
+                    appointmentDateTime: $('#appointmentDateTime').val(),
+                    notes: $('#notes').val()
+                },
+                success: function (res) {
+                    if (res.success) {
+                        $('#message').text(res.message).css('color', 'green');
+                    } else {
+                        $('#message').text(res.message).css('color', 'red');
+                    }
+                }
+            });
+
+        });
+    });
+</script>

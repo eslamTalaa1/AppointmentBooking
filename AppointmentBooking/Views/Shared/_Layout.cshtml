@@ -1,0 +1,56 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@ViewBag.Title - My ASP.NET Application</title>
+    @Styles.Render("~/Content/css")
+    @Scripts.Render("~/bundles/modernizr")
+</head>
+<body>
+    <header>
+        <nav>
+            <ul class="nav-menu">
+                <li><a href="/Appointment/Index">Appointments</a></li>
+                <li><a href="/Appointment/Create">Create Appointment</a></li>
+                <li><a href="/Home/Contact">Contact</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <div class="container body-content">
+        @RenderBody()
+        <hr />
+        <footer>
+            <p>&copy; @DateTime.Now.Year - My ASP.NET Application</p>
+        </footer>
+    </div>
+    <style>
+        .nav-menu {
+            list-style: none;
+            display: flex;
+            gap: 1rem;
+            padding: 0.5rem;
+            margin: 0;
+            background-color: #007bff;
+            border-radius: 5px;
+        }
+
+            .nav-menu li a {
+                color: white;
+                text-decoration: none;
+                padding: 0.5rem 1rem;
+                display: block;
+            }
+
+                .nav-menu li a:hover {
+                    background-color: #0056b3;
+                    border-radius: 5px;
+                }
+    </style>
+
+    @Scripts.Render("~/bundles/jquery")
+    @Scripts.Render("~/bundles/bootstrap")
+    @RenderSection("scripts", required: false)
+</body>
+</html>

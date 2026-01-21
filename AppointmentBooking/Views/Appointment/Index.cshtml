@@ -1,0 +1,180 @@
+﻿<h2 class="page-title">Appointments</h2>
+<link href="~/Content/appointment.css" rel="stylesheet" />
+<div class="filter-container">
+    <label for="status">Filter by Status:</label>
+    <select id="status" class="form-select">
+        <option value="">All</option>
+        <option value="0">New</option>
+        <option value="1">Confirmed</option>
+        <option value="2">Completed</option>
+        <option value="3">Cancelled</option>
+    </select>
+
+    <label>Customer</label>
+    <select id="customerId"></select>
+
+    <label>Service</label>
+    <select id="serviceId"></select>
+
+    <label>From Date</label>
+    <input type="datetime-local" id="fromDate" />
+
+    <label>To Date</label>
+    <input type="datetime-local" id="toDate" />
+
+    <button id="btnSearch" class="btn btn-primary">Search</button>
+</div>
+
+<div class="table-responsive">
+    <table class="appointments-table">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Customer</th>
+                <th>Service</th>
+                <th>Date</th>
+                <th>Status</th>
+                <th>View</th>
+            </tr>
+        </thead>
+        <tbody id="grid"></tbody>
+    </table>
+</div>
+
+<div id="detailsModal" class="modal">
+    <div class="modal-content">
+        <span class="close-btn" onclick="$('#detailsModal').hide()">&times;</span>
+        <div id="detailsContent"></div>
+    </div>
+</div>
+
+
+
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script>
+
+    function getStatusText(status) {
+        switch (status) {
+            case 0: return 'New'; break;
+            case 1: return 'Confirmed';
+            case 2: return 'Completed';
+            case 3: return 'Cancelled';
+            default: return 'Unknown';
+        }
+    }
+
+    function formatDate(dateString) {
+        const timestamp = parseInt(dateString.match(/\d+/)[0]);
+        const date = new Date(timestamp);
+
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+
+        return `${year} -${month} -${day}`;
+    }
+
+
+    function viewDetails(id) {
+        $.getJSON('/Appointment/GetAppointmentById', { id: id }, function (res) {
+            if (!res.success) {
+                alert(res.message);
+                return;
+            }
+
+            var d = res.data;
+            $('#detailsContent').html(`
+            <p><strong>Customer:</strong> ${d.FullName}</p>
+            <p><strong>Service:</strong> ${d.Title}</p>
+            <p><strong>Date:</strong> ${formatDate(d.AppointmentDateTime)}</p>
+            <p><strong>Status:</strong>${getStatusText(d.Status)}</p >
+            <p><strong>Notes:</strong> ${d.Notes}</p>
+            <p><strong>Price:</strong> ${d.Price}</p>
+
+        `);
+
+            $('#detailsModal').fadeIn();
+        });
+    }
+
+    $(function () {
+        loadData();
+        loadCustomers();
+        loadServices();
+        function loadServices() {
+            $.getJSON('/Services/Index', function (data) {
+                $('#serviceId').append('<option value="">Select</option>');
+                $.each(data, function (i, item) {
+                    $('#serviceId').append(
+                        `<option data-duration="${item.DurationMinutes}"
+                         data-price="${item.Price}"
+                         value="${item.ServiceId}">
+                    ${item.Title}
+                 </option>`
+                    );
+                });
+            });
+        }
+        function loadCustomers() {
+            $.getJSON('/Customers/Index', function (data) {
+                $('#customerId').empty();
+                $('#customerId').append('<option value="">Select</option>');
+
+                $.each(data, function (i, item) {
+                    $('#customerId').append(
+                        `<option value="${item.CustomerId}">
+                    ${item.FullName}
+                 </option>`
+                    );
+                });
+            });
+        }
+        $('#btnSearch').click(loadData);
+
+        function loadData() {
+
+
+           
+
+
+            $.getJSON('/Appointment/LoadAppointments', {
+                status: $('#status').val(),
+                customerId: $('#customerId').val(),
+                serviceId: $('#serviceId').val(),
+                fromDate: $('#fromDate').val(),
+                toDate: $('#toDate').val(),
+            }, function (data) {
+                $('#grid').empty();
+
+                $.each(data, function (i, item) {
+                    $('#grid').append(`
+                    <tr>
+                        <td>${item.AppointmentId}</td>
+                        <td>${item.CustomerName}</td>
+                        <td>${item.ServiceTitle}</td>
+                        <td>${formatDate(item.AppointmentDateTime)}</td>
+                        <td>
+                            <select onchange="updateStatus(${item.AppointmentId}, this.value)">
+                                <option value="0" ${item.Status == 0 ? 'selected' : ''}>New</option>
+                                <option value="1" ${item.Status == 1 ? 'selected' : ''}>Confirmed</option>
+                                <option value="2" ${item.Status == 2 ? 'selected' : ''}>Completed</option>
+                                <option value="3" ${item.Status == 3 ? 'selected' : ''}>Cancelled</option>
+                            </select>
+                        </td>
+                        <td>
+                            <button class="btn btn-primary" onclick="viewDetails(${item.AppointmentId})">View</button>
+                        </td>
+                    </tr>
+                `);
+                });
+            });
+        }
+    });
+
+    function updateStatus(id, status) {
+        $.post('/Appointment/UpdateStatus', {
+            appointmentId: id,
+            status: status
+        });
+    }
+</script>
